@@ -63,4 +63,5 @@ async def check_spam(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if locks.get("all") and not is_admin(update):
         try:
             await update.effective_message.delete()
-        except
+        except:
+                    pass
