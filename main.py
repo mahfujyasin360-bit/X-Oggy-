@@ -1,43 +1,48 @@
-import telebot
 import os
-from flask import Flask
-import threading
+import telebot
+from groq import Groq
 
 TOKEN = os.environ.get("BOT_TOKEN")
+GROQ_KEY = os.environ.get("GROQ_API_KEY")
+
 bot = telebot.TeleBot(TOKEN)
-app = Flask(__name__)
+client = Groq(api_key=GROQ_KEY)
 
-@app.route('/')
-def home():
-    return "Bot is Live!"
-
-@bot.message_handler(commands=['start'])
-def start(m):
-    bot.reply_to(m, "Hello! Ami tomar Bot 🤖\nKemon acho? Likhe dekho!")
+chats = {}
 
 @bot.message_handler(func=lambda m: True)
-def reply(m):
-    text = m.text.lower()
+def handle(m):
+    chat_id = m.chat.id
+    text = m.text
+    name = m.from_user.first_name
 
-    if "kemon acho" in text or "kemon" in text or "kmn" in text:
-        bot.reply_to(m, "Ami valo achi vai! 😊 Tumi kemon acho?")
-    elif "valai" in text or "valo" in text or "bhalo" in text:
-        bot.reply_to(m, "Shune khushi holam! ❤️ Ar ki khobor?")
-    elif "hi" in text or "hello" in text or "hey" in text:
-        bot.reply_to(m, "Hello hello! Ki khobor? 😎")
-    elif "ke tumi" in text or "tumi ke" in text:
-        bot.reply_to(m, "Ami tomar personal Bot, Meta AI diye banano! 🤖")
-    elif "love" in text or "valobashi" in text:
-        bot.reply_to(m, "Aww! Love you too vai! 😍")
-    elif "bye" in text:
-        bot.reply_to(m, "Bye bye! Abar asho kintu! 👋")
-    else:
-        bot.reply_to(m, f"Tumi bolso: {m.text}\nAmi bujhchi, ar kichu bolo! 😉")
+    if chat_id not in chats:
+        chats[chat_id] = []
 
-def run_bot():
-    bot.infinity_polling()
+    system = f"""
+    Tumi Oggy, Yasin er best friend.
+    Tumi Banglish e kotha bolo. Jemon: 'Ami valo achi vai, tumi kemon acho?'
+    User er nam {name}.
+    Tumi funny, smart, short reply diba, max 2 line.
+    Kokhono robot er moto kotha bolba na.
+    User Bangla bolle Banglish e, English bolle English e reply diba.
+    """
 
-threading.Thread(target=run_bot).start()
+    chats[chat_id].append({"role": "user", "content": text})
+    history = chats[chat_id][-10:]
 
-if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=10000)
+    try:
+        res = client.chat.completions.create(
+            model="llama-3.3-70b-versatile",
+            messages=[{"role": "system", "content": system}] + history,
+            temperature=0.8,
+            max_tokens=150
+        )
+        ans = res.choices[0].message.content
+        chats[chat_id].append({"role": "assistant", "content": ans})
+        bot.reply_to(m, ans)
+    except:
+        bot.reply_to(m, "Ektu net problem vai, abar bolo to! 😅")
+
+print("Oggy AI Running...")
+bot.infinity_polling()
