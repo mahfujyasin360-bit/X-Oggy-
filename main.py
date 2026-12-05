@@ -4,7 +4,7 @@ from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, CallbackQueryHandler, ContextTypes, filters
 
 # ===== TOMAR TOKEN EKHANE BOSAO =====
-TOKEN = "TOMAR_TOKEN_EKHANE"
+TOKEN = "9239130080:AAFkAfgGaqkOrXAKo5gzpnbclNSzl01gDLo"
 
 # ===== CLASSIC MENU =====
 MENU_TEXT = """
