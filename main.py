@@ -1,43 +1,104 @@
 import os
 import random
 import datetime
+import threading
+from flask import Flask
 from telegram import Update
 from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
 
-TOKEN = os.getenv("TOKEN")
+# Render Web Service ফ্রিতে চালু রাখার লাইগা
+app_web = Flask(__name__)
 
-def smart_reply(text):
-    t = text.lower()
+@app_web.route('/')
+def home():
+    return "Bot is Alive!"
 
-    if any(x in t for x in ["hi", "hello", "hey", "assalam", "salam"]):
-        return "Assalamu Alaikum vai! 😊 Kemon acho? Ki khobor?"
-    if any(x in t for x in ["kemon", "kmn", "khobor", "kobor"]):
-        return "Ami valo achi vai! Tumi kemon acho? Mon valo to? 😊"
-    if any(x in t for x in ["tumi ke", "tor nam", "tomar nam", "nam ki"]):
-        return "Ami Yasin AI 🤖 Yasin ar Oggy amake banaise!"
-    if any(x in t for x in ["yasin", "owner", "malik", "boss"]):
-        return "Yasin amar Owner, amar Boss! 👑 Tar number 01871257773"
-    if any(x in t for x in ["oggy"]):
-        return "—͞𐋄 Oggy holo Yasin er Bor! 😎 Se o amar Boss!"
-    if any(x in t for x in ["mon kharap", "sad", "kosto", "kharap"]):
-        return "Aree mon kharap koiro na vai! 🫂 Ami achi to. Ekta joke sunba? /joke likho"
-    if any(x in t for x in ["valobasi", "love", "bhalobasi"]):
-        return "Aww! 🥰 Amio tomake onek valobasi vai!"
-    if any(x in t for x in ["capital", "rajdhani"]):
-        return "Bangladesh er capital Dhaka! 🇧🇩"
-    if any(x in t for x in ["koyta baje", "time"]):
-        now = datetime.datetime.now().strftime("%I:%M %p")
-        return f"Akhon baje {now} 🕒"
-    if any(x in t for x in ["tarikh", "date", "ajke"]):
-        today = datetime.date.today().strftime("%d-%m-%Y")
-        return f"Ajke {today} 📅"
-    if any(x in t for x in ["joke", "moja", "hasi", "funny"]):
-        return random.choice(["Yasin er bot eto fast, WiFi o lojja pay! 😜", "Oggy ar Yasin 2 jon e boss! 😅"])
-    if any(x in t for x in ["khabar", "khaiso", "vat"]):
-        return "Ami to bot vai, ami khabar khai na! 😅 Tumi khaiso?"
-    if any(x in t for x in ["ki koro", "ki korteso"]):
-        return "Tomar jonno wait kortesilam vai! 😊 Bolo ki help korbo?"
-    if any(x in t for x in ["bye", "allah hafez", "ghum", "jaitasi"]):
-        return "Allah Hafez vai! 🫡 Abar aiso, miss korbo!"
-    if any(x in t for x in ["thank", "dhonnobad", "tnx"]):
-        return "Welcome vai! 😊"
+def run_web():
+    port = int(os.environ.get("PORT", 10000))
+    app_web.run(host="0.0.0.0", port=port)
+
+threading.Thread(target=run_web, daemon=True).start()
+
+TOKEN = os.environ.get("TOKEN")
+
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "Assalamu Alaikum! 👋 Ami Yasin AI 🤖\n\n"
+        "Surur jonno /help likho."
+    )
+
+async def help_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "📋 Yasin AI - Help Menu\n\n"
+        "/start - Bot suru\n"
+        "/help - Ei menu\n"
+        "/about - Bot er porichoy\n"
+        "/owner - Malik er info\n"
+        "/contact - Jogajog\n"
+        "/joke - Moja\n"
+        "/time - Koyta baje\n"
+        "/date - Ajker tarikh"
+    )
+
+async def about(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "ℹ️ About Yasin AI\n\n"
+        "🤖 Nam: Yasin AI\n"
+        "🎯 Kaj: Kotha bola, Help kora"
+    )
+
+async def owner(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "👑 Owner Info\n\n"
+        "👤 Nam: Yasin\n"
+        "⭐ Status: Boss / Creator"
+    )
+
+async def contact(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text("📞 Contact Yasin\n\n💬 WhatsApp Available")
+
+async def joke(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    jokes = [
+        "Yasin er bot eto fast, WiFi o lojja peye jay! 😜",
+        "Ekdin computer doctor er kache gelo, bollo amar virus hoise! 😂",
+        "Oggy bollo: Bot ta amar, Yasin bollo: Na amar! 😅"
+    ]
+    await update.message.reply_text(random.choice(jokes))
+
+async def time_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    now = datetime.datetime.now().strftime("%I:%M:%S %p")
+    await update.message.reply_text(f"Akhon baje: {now} 🕒")
+
+async def date_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    today = datetime.date.today().strftime("%d-%m-%Y")
+    await update.message.reply_text(f"Ajker tarikh: {today} 📅")
+
+async def chat(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    text = update.message.text.lower()
+    if "hi" in text or "hello" in text or "assalam" in text or "kemon" in text:
+        await update.message.reply_text("Assalamu Alaikum vai! 😊 Kemon acho? /help likhe dekho!")
+    elif "yasin" in text:
+        await update.message.reply_text("Yasin amar owner, amar boss! 👑")
+    elif "oggy" in text:
+        await update.message.reply_text("Oggy holo Yasin er Bor! 😎 Boss 2 jon!")
+    elif "owner" in text:
+        await owner(update, context)
+    else:
+        await update.message.reply_text(f"Tumi bolso: '{update.message.text}'\n\nBujhi nai vai, /help likho! 😊")
+
+def main():
+    app = Application.builder().token(TOKEN).build()
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("help", help_cmd))
+    app.add_handler(CommandHandler("about", about))
+    app.add_handler(CommandHandler("owner", owner))
+    app.add_handler(CommandHandler("contact", contact))
+    app.add_handler(CommandHandler("joke", joke))
+    app.add_handler(CommandHandler("time", time_cmd))
+    app.add_handler(CommandHandler("date", date_cmd))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, chat))
+    print("Bot Cholche...")
+    app.run_polling()
+
+if __name__ == "__main__":
+    main()
