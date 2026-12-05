@@ -40,4 +40,4 @@ def smart_reply(text):
     if any(x in t for x in ["bye", "allah hafez", "ghum", "jaitasi"]):
         return "Allah Hafez vai! 🫡 Abar aiso, miss korbo!"
     if any(x in t for x in ["thank", "dhonnobad", "tnx"]):
-        return "
+        return "Welcome vai! 😊"
