@@ -1,43 +1,43 @@
+import telebot
 import os
-import threading
 from flask import Flask
+import threading
 
-# Flask App - Render এর জন্য
+TOKEN = os.environ.get("BOT_TOKEN")
+bot = telebot.TeleBot(TOKEN)
 app = Flask(__name__)
 
 @app.route('/')
 def home():
-    return "Bot is Running!"
+    return "Bot is Live!"
 
-# Telegram Bot
-try:
-    import telebot
-    BOT_TOKEN = os.environ.get("BOT_TOKEN", "")
-    bot = telebot.TeleBot(BOT_TOKEN) if BOT_TOKEN else None
+@bot.message_handler(commands=['start'])
+def start(m):
+    bot.reply_to(m, "Hello! Ami tomar Bot 🤖\nKemon acho? Likhe dekho!")
 
-    if bot:
-        @bot.message_handler(commands=['start'])
-        def start(message):
-            bot.reply_to(message, "Hello! Bot is Live ✅")
+@bot.message_handler(func=lambda m: True)
+def reply(m):
+    text = m.text.lower()
 
-        @bot.message_handler(func=lambda message: True)
-        def reply_all(message):
-            bot.reply_to(message, "Message received ✅")
+    if "kemon acho" in text or "kemon" in text or "kmn" in text:
+        bot.reply_to(m, "Ami valo achi vai! 😊 Tumi kemon acho?")
+    elif "valai" in text or "valo" in text or "bhalo" in text:
+        bot.reply_to(m, "Shune khushi holam! ❤️ Ar ki khobor?")
+    elif "hi" in text or "hello" in text or "hey" in text:
+        bot.reply_to(m, "Hello hello! Ki khobor? 😎")
+    elif "ke tumi" in text or "tumi ke" in text:
+        bot.reply_to(m, "Ami tomar personal Bot, Meta AI diye banano! 🤖")
+    elif "love" in text or "valobashi" in text:
+        bot.reply_to(m, "Aww! Love you too vai! 😍")
+    elif "bye" in text:
+        bot.reply_to(m, "Bye bye! Abar asho kintu! 👋")
+    else:
+        bot.reply_to(m, f"Tumi bolso: {m.text}\nAmi bujhchi, ar kichu bolo! 😉")
 
-    def run_bot():
-        if bot:
-            try:
-                bot.infinity_polling()
-            except Exception:
-                pass
+def run_bot():
+    bot.infinity_polling()
 
-except Exception:
-    bot = None
-    def run_bot():
-        pass
+threading.Thread(target=run_bot).start()
 
 if __name__ == "__main__":
-    t = threading.Thread(target=run_bot)
-    t.start()
-    port = int(os.environ.get("PORT", 5000))
-    app.run(host="0.0.0.0", port=port, use_reloader=False)
+    app.run(host="0.0.0.0", port=10000)
