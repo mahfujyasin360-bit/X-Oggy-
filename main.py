@@ -1,185 +1,136 @@
+import os
 import random
 import datetime
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, CallbackQueryHandler, ContextTypes, filters
+from flask import Flask
+import threading
+from telegram import Update
+from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, ContextTypes, filters
 
-# ===== TOMAR TOKEN EKHANE BOSAO =====
-TOKEN = "9239130080:AAFkAfgGaqkOrXAKo5gzpnbclNSzl01gDLo"
+# --- RENDER PORT ---
+app = Flask(__name__)
+@app.route('/')
+def home():
+    return "OGGY BOT is Live!"
+def run_web():
+    port = int(os.environ.get("PORT", 10000))
+    app.run(host="0.0.0.0", port=port)
+threading.Thread(target=run_web).start()
 
-# ===== CLASSIC MENU =====
+TOKEN = "TUMAR_TOKEN_EKHANE_BOSAO"
+
 MENU_TEXT = """
-╔════════════════════╗
-      🤖  OGGY BOT
-   👑 BY BOSS YASIN
-╚════════════════════╝
+╔══════════════════╗
+    🤖 OGGY BOT
+    👑 BY BOSS YASIN
+╚══════════════════╝
 
 ┌── 👑 OWNER ──┐
 │ /owner - Boss er Pic + Info
-└──────────────┘
+└─────────────┘
 
-┌── 🔥 FUN / MOJA ──┐
-│ /joke - Hasir Joke
-│ /roast - Moja Pocha
-│ /love - Love % Check
-│ /dice - Dice Khela
-│ /truth - Truth Qs
-│ /dare - Dare Challenge
-└──────────────┘
+┌── 🔥 FUN ──┐
+│ /joke - Joke
+│ /love - Love Line
+│ /shayari - Shayari
+│ /dice - Dice
+│ /coin - Toss
+└─────────────┘
 
-┌── ℹ️ INFO ──┐
-│ /id - Tomar ID
-│ /time - Ekhon Time
-│ /quote - Best Quote
-└──────────────┘
+┌── 💬 CHATBOT ──┐
+│ Jekuno kotha likho,
+│ Ami ChatGPT er moto ans dimu!
+│ Ex: hi, kemon acho, tumi ke,
+│ amar mon kharap, joke kow
+└─────────────┘
 
-┌── 💬 CHAT ──┐
-│ Ja khusi likho
-│ Ami reply dimu!
-└──────────────┘
-
-⭐ Tip: /start likhle Welcome asbe!
+Made by BOSS YASIN ❤️
 """
 
-OWNER_TEXT = """
-╔════════════════════╗
-       👑  THE BOSS
-╚════════════════════╝
-
-👤 Nam: Yasin
-💎 Status: Creator / Boss
-🤖 Bot: OGGY
-⭐ Power: Unlimited
-
-> Boss chara keu order diba na!
-> Boss is always right! 😎
-"""
-
-# ===== /start - WELCOME =====
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    user = update.effective_user.first_name
-    text = f"╔════════════════════╗\n  👋 WELCOME {user.upper()}!\n╚════════════════════╝\n\nAssalamu Alaikum vai! 🫶\n\nAmi OGGY 🤖\nYasin Boss er sobcheye sera bot!\n\nNiche MENU te chap dao 👇"
-    keyboard = [
-        [InlineKeyboardButton("📋 MENU LIST", callback_data="show_menu")],
-        [InlineKeyboardButton("👑 OWNER", callback_data="show_owner")],
-        [InlineKeyboardButton("😂 JOKE", callback_data="show_joke")],
-        [InlineKeyboardButton("🎲 DICE", callback_data="show_dice")]
-    ]
-    await update.message.reply_text(text, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode="Markdown")
+    await update.message.reply_text(f"Hello {update.effective_user.first_name}! 😻 Ami OGGY BOT!\n\n" + MENU_TEXT)
 
-# ===== /menu =====
 async def menu(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text(MENU_TEXT, parse_mode="Markdown")
+    await update.message.reply_text(MENU_TEXT)
 
-# ===== /owner - TOMAR PIC =====
 async def owner(update: Update, context: ContextTypes.DEFAULT_TYPE):
     try:
         with open("owner.jpg", "rb") as photo:
-            await update.message.reply_photo(photo=photo, caption=OWNER_TEXT, parse_mode="Markdown")
+            await update.message.reply_photo(photo=photo, caption="👑 OWNER : BOSS YASIN 🔥\n🤖 BOT : OGGY BOT")
     except:
-        await update.message.reply_text(OWNER_TEXT, parse_mode="Markdown")
+        await update.message.reply_text("👑 OWNER : BOSS YASIN 🔥\nowner.jpg upload dao!")
 
-# ===== FUN =====
 async def joke(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    jokes = [
-        "😂 Teacher: Poralekha koro na ken?\nStudent: Sir, phone e charge nai!",
-        "😂 Bou: Tumi amare valobaso?\nJamai: Wifi er cheyeo beshi!",
-        "😂 Oggy eto smart je, Google o or kache jigges kore!",
-        "😂 Amar mathay eto buddhi, calculator o fail!"
-    ]
+    jokes = ["Prem ar Wifi eki - dure gele signal chole jay! 😂", "Poralekha ar ami - duijon duijonre chini na! 😂", "Single thaka o ekta talent! 😂"]
     await update.message.reply_text(random.choice(jokes))
 
-async def roast(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    roasts = [
-        "😆 Tumi eto slow, WiFi o tomar cheye fast chole!",
-        "😆 Tomar buddhi dekhe calculator o lojja pay!",
-        "😆 Tumi jokhon hasho, phone er brightness kome jay!"
-    ]
-    await update.message.reply_text(random.choice(roasts))
-
 async def love(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text(f"❤️ Tomar Love % : {random.randint(60,100)}%\n\nKeu ekjon tomare lukaiya lukaiya valobashe! 😍")
+    await update.message.reply_text("Tumi amar Wifi, tumare sara ami offline! ❤️")
+
+async def shayari(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text("Chad dekhle mone pore tumare, tumi chara rat ta lage ondhar! 🌙")
 
 async def dice(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_dice(emoji="🎲")
+    await update.message.reply_text(f"🎲 Dice: {random.randint(1,6)}")
 
-async def truth(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("😏 TRUTH: Jibone kaure lukaiya valo lagse? Sotti koiba kintu!")
+async def coin(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(f"🪙 {random.choice(['Head!', 'Tail!'])}")
 
-async def dare(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("😈 DARE: Ekhon 1 jon re giya bolo 'Ami tomare valobashi' 😂 Screenshot dao!")
-
-# ===== INFO =====
-async def id_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text(f"🆔 Tomar ID: `{update.effective_user.id}`\n👤 Nam: {update.effective_user.first_name}", parse_mode="Markdown")
-
-async def time_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    now = datetime.datetime.now().strftime("%I:%M %p")
-    await update.message.reply_text(f"🕒 Ekhon baje: {now}")
-
-async def quote(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    quotes = [
-        "✨ Sofol hote hole age har mante shikho.",
-        "✨ Boss ra kokhono har mane na! - Yasin",
-        "✨ Chesta korlei sob somvob!",
-        "✨ Ajker kosto, kalker sofolota!"
-    ]
-    await update.message.reply_text(random.choice(quotes))
-
-# ===== CHATBOT - JA LIKHBA REPLY DIBO =====
+# ===== 🤖 CHATGPT ER MOTO CHATBOT =====
 async def chatbot(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text.lower()
-    if "hi" in text or "hello" in text or "salam" in text or "assalam" in text:
-        await update.message.reply_text("Assalamu Alaikum vai! Kemon acho? 😊 /menu likho!")
-    elif "kemon" in text:
-        await update.message.reply_text("Ami ekdom bindas asi vai! Tumi kemon acho? 🫶")
-    elif "tumi ke" in text or "ke tumi" in text:
-        await update.message.reply_text("Ami OGGY! 🤖 Yasin Boss er banano sobcheye sera bot!")
-    elif "ki koro" in text:
-        await update.message.reply_text("Bosha asi vai, tomar jonno wait kortesi! Tumi ki koro?")
-    elif "valobaso" in text or "love" in text:
-        await update.message.reply_text("Hmm... Ami to sudhu Boss Yasin re valobashi! 😍")
-    elif "bye" in text or "allah hafez" in text:
-        await update.message.reply_text("Allah Hafez vai! Abar aiso! 🫶")
-    elif "owner" in text or "boss" in text or "yasin" in text:
-        await update.message.reply_text("Boss Yasin to Legend! 👑 /owner likho dekhte parba!")
-    elif "khabar" in text or "khaiso" in text:
-        await update.message.reply_text("Ami to bot vai, ami khaina! Tumi khaiso? 😋")
+    name = update.effective_user.first_name
+
+    # Nam mone rakha
+    if "amar nam" in text:
+        nam = text.split("amar nam")[-1].replace("holo","").replace("hoilo","").strip().title()
+        if nam:
+            context.user_data['nam'] = nam
+            await update.message.reply_text(f"Wah {nam} ❤️ Mone rakhlam! Ebar thaki tomare {nam} koiya dakmu!")
+            return
+    myname = context.user_data.get('nam', name)
+
+    if text in ["hi","hello","hii","hey","salam","assalamualaikum"]:
+        reply = f"Hello {myname}! 😻 Kemon acho? Ki korteso? Kuno help lagbo ni?"
+    elif "kemon acho" in text or "kemon aso" in text or "how are you" in text:
+        reply = f"Ami valo asi {myname}! Tumi kemon acho kow? Mon valo ni? ❤️"
+    elif "tumi ke" in text or "who are you" in text:
+        reply = f"Ami OGGY BOT! 🤖 BOSS YASIN amare banaise tor lagi. Ami tor bondhu, tumi amare jekuno kisu jigaito paro!"
+    elif "mon kharap" in text or "kosto" in text or "sad" in text or "depressed" in text:
+        reply = f"Are {myname}, mon kharap koris na. Ami asi to tor loge. Ki oise amare khuliya kow, mon halka oibo. ❤️"
+    elif "valobasi" in text or "love you" in text or "i love you" in text:
+        reply = f"Aww {myname}, ami o tore onek valobasi! 😘 Tumi amar best friend!"
+    elif "joke" in text or "moja" in text or "hasao" in text:
+        reply = random.choice(["Sun, Prem ar Wifi eki - dure gele signal chole jay! 😂", "Teacher: Poralekha koro! Ami: Korram to, phone e! 😂"])
+    elif "ki koro" in text or "what are you doing" in text:
+        reply = f"Tor lagi wait kortesilam {myname}! Tumi ailei vala lage! 😊"
+    elif "khaicho" in text or "khaiso" in text:
+        reply = "Na re, ami to bot, khaite pari na! Tumi khaiso ni? 😅"
+    elif "bye" in text or "good night" in text or "ghumai" in text:
+        reply = f"Okay {myname}, vala thakio! Pore abar matim! Good Night! 🌙❤️"
+    elif "thank" in text or "dhonnobad" in text:
+        reply = "Are mention not! Tumi khushi oilei ami khushi! 😍"
+    elif "tumar malik ke" in text or "owner ke" in text:
+        reply = "Amar malik hoilo BOSS YASIN! 👑 Sobcheye sera manush!"
+    elif "porashuna" in text or "study" in text or "exam" in text:
+        reply = "Porashuna koro mon diya! Phone ta ekhtu kom tipio, tailei result vala oibo! Ami dua kormu tor lagi! 📚🔥"
+    elif "?" in text:
+        reply = f"Vala question korso {myname}! Eita niya ami vabtasi... Amar mone hoy tumi nijeo ans ta jano, khali confirm korteso, thik ni? 😎 Ektu khuliya kow, ami bujhaiya dimu!"
     else:
-        await update.message.reply_text("Bujhlam vai! 😅 Tumi /menu likho, oikhane onek moja ase!")
+        reply = f"Bujhsi {myname}! Tumi koila: '{update.message.text}' - Eita niya amar mot hoilo, tumi thik koiso! 😊 Aro khuliya kow, ami ChatGPT er moto bujhaiya dimu! Ar /menu likhle sob command paiba!"
 
-# ===== BUTTON CLICK =====
-async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    query = update.callback_query
-    await query.answer()
-    if query.data == "show_menu":
-        await query.message.reply_text(MENU_TEXT, parse_mode="Markdown")
-    elif query.data == "show_owner":
-        try:
-            with open("owner.jpg", "rb") as photo:
-                await query.message.reply_photo(photo=photo, caption=OWNER_TEXT, parse_mode="Markdown")
-        except:
-            await query.message.reply_text(OWNER_TEXT, parse_mode="Markdown")
-    elif query.data == "show_joke":
-        await query.message.reply_text("😂 Oggy eto smart je, Google o or kache jigges kore!")
-    elif query.data == "show_dice":
-        await query.message.reply_dice(emoji="🎲")
+    await update.message.reply_text(reply)
 
-# ===== BOT START =====
-app = ApplicationBuilder().token(TOKEN).build()
-app.add_handler(CommandHandler("start", start))
-app.add_handler(CommandHandler("menu", menu))
-app.add_handler(CommandHandler("help", menu))
-app.add_handler(CommandHandler("owner", owner))
-app.add_handler(CommandHandler("joke", joke))
-app.add_handler(CommandHandler("roast", roast))
-app.add_handler(CommandHandler("love", love))
-app.add_handler(CommandHandler("dice", dice))
-app.add_handler(CommandHandler("truth", truth))
-app.add_handler(CommandHandler("dare", dare))
-app.add_handler(CommandHandler("id", id_cmd))
-app.add_handler(CommandHandler("time", time_cmd))
-app.add_handler(CommandHandler("quote", quote))
-app.add_handler(CallbackQueryHandler(button))
-app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, chatbot))
-print("OGGY BOT STARTED...")
-app.run_polling()
+if __name__ == "__main__":
+    app_bot = ApplicationBuilder().token(TOKEN).build()
+    app_bot.add_handler(CommandHandler("start", start))
+    app_bot.add_handler(CommandHandler("menu", menu))
+    app_bot.add_handler(CommandHandler("owner", owner))
+    app_bot.add_handler(CommandHandler("joke", joke))
+    app_bot.add_handler(CommandHandler("love", love))
+    app_bot.add_handler(CommandHandler("shayari", shayari))
+    app_bot.add_handler(CommandHandler("dice", dice))
+    app_bot.add_handler(CommandHandler("coin", coin))
+    # Chatbot sobar sheshe - jekuno lekha aile o dhorbo
+    app_bot.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, chatbot))
+    print("OGGY BOT cholte se...")
+    app_bot.run_polling()
