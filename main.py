@@ -1,136 +1,186 @@
-import os
-import random
-import datetime
+cat > main.py << 'EOF'
+import os, random, logging, requests, time, json
+from datetime import datetime
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, ReplyKeyboardMarkup, KeyboardButton
+from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, CallbackQueryHandler, ContextTypes, filters
 from flask import Flask
 import threading
-from telegram import Update
-from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, ContextTypes, filters
 
-# --- RENDER PORT ---
-app = Flask(__name__)
-@app.route('/')
-def home():
-    return "OGGY BOT is Live!"
-def run_web():
+logging.basicConfig(level=logging.INFO)
+TOKEN = os.environ.get("TOKEN")
+GROQ_KEY = os.environ.get("GROQ_API_KEY")
+
+MODE = "public"
+VERSION = "1.1.1"
+START_TIME = time.time()
+
+app_flask = Flask(__name__)
+@app_flask.route('/')
+def home(): return "OGGY BOT LIVE - SUCCESS"
+def run_flask():
     port = int(os.environ.get("PORT", 10000))
-    app.run(host="0.0.0.0", port=port)
-threading.Thread(target=run_web).start()
+    app_flask.run(host="0.0.0.0", port=port)
 
-TOKEN = "TUMAR_TOKEN_EKHANE_BOSAO"
+def get_uptime():
+    sec = int(time.time() - START_TIME)
+    h = sec // 3600
+    m = (sec % 3600) // 60
+    s = sec % 60
+    return f"{h}h {m}m {s}s"
 
-MENU_TEXT = """
-╔══════════════════╗
-    🤖 OGGY BOT
-    👑 BY BOSS YASIN
-╚══════════════════╝
+def header():
+    return f"⚙️ MODE : {MODE}\n⏰ UPTIME : {get_uptime()}\nVERSION : {VERSION}"
 
-┌── 👑 OWNER ──┐
-│ /owner - Boss er Pic + Info
-└─────────────┘
+def main_menu():
+    kb = [
+        [KeyboardButton("🤖 AI Chat"), KeyboardButton("📋 Menu")],
+        [KeyboardButton("😂 Joke"), KeyboardButton("❤️ Shayari")],
+        [KeyboardButton("🎲 Luck"), KeyboardButton("💡 Idea")],
+        [KeyboardButton("📖 Quote"), KeyboardButton("🎯 Motivation")],
+        [KeyboardButton("⏰ Time"), KeyboardButton("🆔 Amar ID")],
+        [KeyboardButton("🌦️ Weather"), KeyboardButton("🏓 Ping")],
+        [KeyboardButton("ℹ️ Info"), KeyboardButton("🆘 Help")]
+    ]
+    return ReplyKeyboardMarkup(kb, resize_keyboard=True)
 
-┌── 🔥 FUN ──┐
-│ /joke - Joke
-│ /love - Love Line
-│ /shayari - Shayari
-│ /dice - Dice
-│ /coin - Toss
-└─────────────┘
+def inline_menu():
+    kb = [
+        [InlineKeyboardButton("🤖 AI Chat", callback_data="ai"), InlineKeyboardButton("📋 Menu", callback_data="menu")],
+        [InlineKeyboardButton("😂 Joke", callback_data="joke"), InlineKeyboardButton("❤️ Shayari", callback_data="shayari")],
+        [InlineKeyboardButton("🎲 Luck", callback_data="luck"), InlineKeyboardButton("💡 Idea", callback_data="idea")],
+        [InlineKeyboardButton("📖 Quote", callback_data="quote"), InlineKeyboardButton("🎯 Motivation", callback_data="motivation")],
+        [InlineKeyboardButton("⏰ Time", callback_data="time"), InlineKeyboardButton("🆔 ID", callback_data="id")],
+        [InlineKeyboardButton("🌦️ Weather", callback_data="weather"), InlineKeyboardButton("🏓 Ping", callback_data="ping")],
+        [InlineKeyboardButton("ℹ️ Info", callback_data="info"), InlineKeyboardButton("🆘 Help", callback_data="help")]
+    ]
+    return InlineKeyboardMarkup(kb)
 
-┌── 💬 CHATBOT ──┐
-│ Jekuno kotha likho,
-│ Ami ChatGPT er moto ans dimu!
-│ Ex: hi, kemon acho, tumi ke,
-│ amar mon kharap, joke kow
-└─────────────┘
-
-Made by BOSS YASIN ❤️
-"""
+def ask_ai(q):
+    if not GROQ_KEY:
+        return "Vai, Render e GROQ_API_KEY boshao, tarpor ami ChatGPT er moto bujha uttor dimu!"
+    try:
+        url = "https://api.groq.com/openai/v1/chat/completions"
+        headers = {"Authorization": f"Bearer {GROQ_KEY}", "Content-Type": "application/json"}
+        data = {"model": "llama-3.3-70b-versatile",
+                "messages": [
+                    {"role": "system", "content": "Tumi OGGY BOT, ChatGPT er moto smart. Tumi Bangla + Sylheti mix e bondhur moto moja koira, sundor koira, choto koira bujhaiya uttor daw. Sob prosner uttor daw - poralekha, coding, golpo, motivation, joke, sob. Emoji use koro."},
+                    {"role": "user", "content": q}
+                ], "temperature": 0.7, "max_tokens": 800}
+        r = requests.post(url, headers=headers, json=data, timeout=30)
+        return r.json()["choices"][0]["message"]["content"]
+    except Exception as e:
+        print(f"AI Error: {e}")
+        return "Ektu problem oise vai, abar jikao! 😅"
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text(f"Hello {update.effective_user.first_name}! 😻 Ami OGGY BOT!\n\n" + MENU_TEXT)
+    await update.message.reply_text(
+        "╔══════════════════╗\n"
+        "     🔥 OGGY BOT 🔥\n"
+        "   ChatGPT Style AI\n"
+        "╚══════════════════╝\n\n"
+        f"{header()}\n\n"
+        "Assalamualaikum vai! ❤️\n"
+        "Ami ekhon ChatGPT er moto!\n"
+        "Jekunu kisu jikao -\n"
+        "Poralekha, Coding, Golpo, Prem, Business, sob!\n\n"
+        "👇 Niche Menu theke tip dao 👇",
+        reply_markup=main_menu()
+    )
+    await update.message.reply_text("✨ **SUNDOR MENU** ✨\nTip dao kunta lagbo:", reply_markup=inline_menu())
 
-async def menu(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text(MENU_TEXT)
+async def menu_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        f"📋 **OGGY MEGA MENU** 📋\n\n{header()}\n\n"
+        "━━━━━━━━━━━━━━\n"
+        "🤖 AI Chat - Jekunu Prosno\n"
+        "😂 /joke - Moja Joke\n"
+        "❤️ /shayari - Shayari\n"
+        "🎲 /luck - Ajker Luck\n"
+        "💡 /idea - Notun Idea\n"
+        "📖 /quote - Sundor Quote\n"
+        "🎯 /motivation - Motivation\n"
+        "⏰ /time - Somoy\n"
+        "🆔 /id - Tomar ID\n"
+        "🌦️ /weather - Weather\n"
+        "🏓 /ping - Bot Live ni?\n"
+        "ℹ️ /info - Bot Info\n"
+        "🆘 /help - Help\n"
+        "━━━━━━━━━━━━━━\n"
+        "Sorasori prosno lekhlei AI uttor dibo!",
+        reply_markup=inline_menu()
+    )
 
-async def owner(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    try:
-        with open("owner.jpg", "rb") as photo:
-            await update.message.reply_photo(photo=photo, caption="👑 OWNER : BOSS YASIN 🔥\n🤖 BOT : OGGY BOT")
-    except:
-        await update.message.reply_text("👑 OWNER : BOSS YASIN 🔥\nowner.jpg upload dao!")
+async def help_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(f"🆘 **HELP**\n\n{header()}\n\nBot use korte:\n1. Menu theke tip dao\n2. Ba sorasori prosno lekho\nJemon: `Amar mon kharap kita kortam?`\n`Python kita?`\n`Ekta golpo kow`", reply_markup=inline_menu())
 
+async def ping(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(f"🏓 **Pong!**\nBot ekdom LIVE ase! 🔥\nSpeed: Super Fast!\n\n{header()}")
+async def info(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(f"ℹ️ **OGGY BOT INFO**\n\n{header()}\n🤖 Brain: ChatGPT Style AI\n📍 Server: Render 24/7\n🔥 Status: Active\n💪 Power: Full", reply_markup=inline_menu())
+async def id_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    u = update.effective_user
+    await update.message.reply_text(f"🆔 **Tomar ID**\n\nID: `{u.id}`\nNam: {u.first_name}\nUsername: @{u.username if u.username else 'Nai'}\n\n{header()}")
+async def time_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(f"⏰ **Ekhon Baje:** {datetime.now().strftime('%I:%M %p')}\n📅 Tarikh: {datetime.now().strftime('%d-%m-%Y')}\n\n{header()}")
 async def joke(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    jokes = ["Prem ar Wifi eki - dure gele signal chole jay! 😂", "Poralekha ar ami - duijon duijonre chini na! 😂", "Single thaka o ekta talent! 😂"]
-    await update.message.reply_text(random.choice(jokes))
-
-async def love(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("Tumi amar Wifi, tumare sara ami offline! ❤️")
-
+    jokes = [
+        "Teacher: Fail khene?\nStudent: Sir apne koisla fail oileo manush owa jay! 😂",
+        "Oggy diet o, Cockroach e biryani khailo! 😂",
+        "Bondhu: Tor phone e charge nai?\nAmi: Ase, kintu tor loge matitam na! 😂",
+        "Exam e eto lekhsi, sir e koin - Eta kita lekhsos! 😂",
+        "Ami: Ammu, ami boro oiya ki oimu?\nAmmu: Age ghum theke uth! 😂"
+    ]
+    await update.message.reply_text(f"😂 **JOKE**\n\n{random.choice(jokes)}\n\n{header()}")
 async def shayari(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("Chad dekhle mone pore tumare, tumi chara rat ta lage ondhar! 🌙")
+    sh = ["Mon kharap korio na vai, OGGY ase to! ❤️","Rat joto garo oy, sokal toto kache! 🌙","Haso vai, hasle mon bala thake! 😊","Jibon ekta khela, hasi mukhe khelte oy! 🔥","Tumi ekla na, ami asi tomar loge! ❤️"]
+    await update.message.reply_text(f"❤️ **SHAYARI**\n\n{random.choice(sh)}\n\n{header()}")
+async def luck(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(f"🎲 **Ajker Luck:** {random.randint(70,99)}%\nAjke tomar din bala jaibo vai! 🔥\n\n{header()}")
+async def idea(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    ideas = ["Ajke ekta notun skill shikho!","Ekta video banao, viral oite pare! 🔥","Bondhure call deo, mon bala oibo!","Ajke 10 min hatio, matha fresh oibo!","Ekta diary lekho, mon halka oibo!"]
+    await update.message.reply_text(f"💡 **IDEA**\n\n{random.choice(ideas)}\n\n{header()}")
+async def quote(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    qs = ["Chesta korle sob somvob! 🔥","Har manba na, jitba ekdin! 💪","Ajke kosto, kalke sukh! ❤️","Shopno dekho, puron koro! ✨","Tumi parba, bissas rakho! 🙌"]
+    await update.message.reply_text(f"📖 **QUOTE**\n\n{random.choice(qs)}\n\n{header()}")
+async def motivation(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(f"🎯 **MOTIVATION**\n\nTumi parba vai! Har manar manush tumi na!\nUtho, chesta koro, jitba!\nAjke chesta korle kalke fol paiba! 🔥💪\n\n{header()}")
+async def weather(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text("🌦️ **Weather**\n\nCity lekho, jemon:\n`weather Sylhet`\n`weather Dhaka`\nAmi AI diya koiya dimu!")
 
-async def dice(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text(f"🎲 Dice: {random.randint(1,6)}")
+async def button_click(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    await q.answer()
+    d = q.data
+    mp = {"joke": joke, "shayari": shayari, "luck": luck, "idea": idea, "quote": quote, "motivation": motivation, "time": time_cmd, "id": id_cmd, "ping": ping, "info": info, "help": help_cmd, "menu": menu_cmd}
+    if d == "ai": await q.message.reply_text("Hoo vai jikao! Jekunu prosno lekho, ami ChatGPT er moto uttor dimu! 🤖")
+    elif d == "weather": await q.message.reply_text("🌦️ Lekho: weather Sylhet")
+    elif d in mp: await q.message.reply_text("Menu tip diso! 👇")
+    else: await q.message.reply_text("Menu theke tip diso!")
 
-async def coin(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text(f"🪙 {random.choice(['Head!', 'Tail!'])}")
+async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    txt = update.message.text
+    mp = {"😂 Joke": joke, "❤️ Shayari": shayari, "🎲 Luck": luck, "💡 Idea": idea, "📖 Quote": quote, "🎯 Motivation": motivation, "⏰ Time": time_cmd, "🆔 Amar ID": id_cmd, "🌦️ Weather": weather, "🏓 Ping": ping, "ℹ️ Info": info, "🆘 Help": help_cmd, "📋 Menu": menu_cmd}
+    if txt in mp: return await mp[txt](update, context)
+    if txt == "🤖 AI Chat": return await update.message.reply_text("Hoo vai jikao! Jekunu prosno lekho! 🤖 ChatGPT er moto uttor dimu!")
+    if txt.lower().startswith("weather"):
+        city = txt.replace("weather", "").strip() or "Sylhet"
+        await update.message.reply_text("Weather dektasi... 🌦️")
+        return await update.message.reply_text(ask_ai(f"{city} er ajker weather kemon hobe Banglay sundor koira kow?"))
+    await update.message.reply_text("Bhabtesi vai... 🤔💭")
+    ans = ask_ai(txt)
+    await update.message.reply_text(f"{ans}\n\n━━━━━━━━━━\n{header()}")
 
-# ===== 🤖 CHATGPT ER MOTO CHATBOT =====
-async def chatbot(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    text = update.message.text.lower()
-    name = update.effective_user.first_name
-
-    # Nam mone rakha
-    if "amar nam" in text:
-        nam = text.split("amar nam")[-1].replace("holo","").replace("hoilo","").strip().title()
-        if nam:
-            context.user_data['nam'] = nam
-            await update.message.reply_text(f"Wah {nam} ❤️ Mone rakhlam! Ebar thaki tomare {nam} koiya dakmu!")
-            return
-    myname = context.user_data.get('nam', name)
-
-    if text in ["hi","hello","hii","hey","salam","assalamualaikum"]:
-        reply = f"Hello {myname}! 😻 Kemon acho? Ki korteso? Kuno help lagbo ni?"
-    elif "kemon acho" in text or "kemon aso" in text or "how are you" in text:
-        reply = f"Ami valo asi {myname}! Tumi kemon acho kow? Mon valo ni? ❤️"
-    elif "tumi ke" in text or "who are you" in text:
-        reply = f"Ami OGGY BOT! 🤖 BOSS YASIN amare banaise tor lagi. Ami tor bondhu, tumi amare jekuno kisu jigaito paro!"
-    elif "mon kharap" in text or "kosto" in text or "sad" in text or "depressed" in text:
-        reply = f"Are {myname}, mon kharap koris na. Ami asi to tor loge. Ki oise amare khuliya kow, mon halka oibo. ❤️"
-    elif "valobasi" in text or "love you" in text or "i love you" in text:
-        reply = f"Aww {myname}, ami o tore onek valobasi! 😘 Tumi amar best friend!"
-    elif "joke" in text or "moja" in text or "hasao" in text:
-        reply = random.choice(["Sun, Prem ar Wifi eki - dure gele signal chole jay! 😂", "Teacher: Poralekha koro! Ami: Korram to, phone e! 😂"])
-    elif "ki koro" in text or "what are you doing" in text:
-        reply = f"Tor lagi wait kortesilam {myname}! Tumi ailei vala lage! 😊"
-    elif "khaicho" in text or "khaiso" in text:
-        reply = "Na re, ami to bot, khaite pari na! Tumi khaiso ni? 😅"
-    elif "bye" in text or "good night" in text or "ghumai" in text:
-        reply = f"Okay {myname}, vala thakio! Pore abar matim! Good Night! 🌙❤️"
-    elif "thank" in text or "dhonnobad" in text:
-        reply = "Are mention not! Tumi khushi oilei ami khushi! 😍"
-    elif "tumar malik ke" in text or "owner ke" in text:
-        reply = "Amar malik hoilo BOSS YASIN! 👑 Sobcheye sera manush!"
-    elif "porashuna" in text or "study" in text or "exam" in text:
-        reply = "Porashuna koro mon diya! Phone ta ekhtu kom tipio, tailei result vala oibo! Ami dua kormu tor lagi! 📚🔥"
-    elif "?" in text:
-        reply = f"Vala question korso {myname}! Eita niya ami vabtasi... Amar mone hoy tumi nijeo ans ta jano, khali confirm korteso, thik ni? 😎 Ektu khuliya kow, ami bujhaiya dimu!"
-    else:
-        reply = f"Bujhsi {myname}! Tumi koila: '{update.message.text}' - Eita niya amar mot hoilo, tumi thik koiso! 😊 Aro khuliya kow, ami ChatGPT er moto bujhaiya dimu! Ar /menu likhle sob command paiba!"
-
-    await update.message.reply_text(reply)
+async def main():
+    threading.Thread(target=run_flask, daemon=True).start()
+    print("OGGY MEGA BOT START...")
+    app = ApplicationBuilder().token(TOKEN).build()
+    for cmd, fn in [("start",start),("menu",menu_cmd),("help",help_cmd),("ping",ping),("info",info),("id",id_cmd),("time",time_cmd),("joke",joke),("shayari",shayari),("luck",luck),("idea",idea),("weather",weather),("quote",quote),("motivation",motivation)]:
+        app.add_handler(CommandHandler(cmd, fn))
+    app.add_handler(CallbackQueryHandler(button_click))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text))
+    await app.run_polling(drop_pending_updates=True)
 
 if __name__ == "__main__":
-    app_bot = ApplicationBuilder().token(TOKEN).build()
-    app_bot.add_handler(CommandHandler("start", start))
-    app_bot.add_handler(CommandHandler("menu", menu))
-    app_bot.add_handler(CommandHandler("owner", owner))
-    app_bot.add_handler(CommandHandler("joke", joke))
-    app_bot.add_handler(CommandHandler("love", love))
-    app_bot.add_handler(CommandHandler("shayari", shayari))
-    app_bot.add_handler(CommandHandler("dice", dice))
-    app_bot.add_handler(CommandHandler("coin", coin))
-    # Chatbot sobar sheshe - jekuno lekha aile o dhorbo
-    app_bot.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, chatbot))
-    print("OGGY BOT cholte se...")
-    app_bot.run_polling()
+    import asyncio
+    asyncio.run(main())
+EOF
